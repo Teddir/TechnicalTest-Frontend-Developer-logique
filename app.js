@@ -1,28 +1,104 @@
 // jQuery Interactive Features
 
 $(document).ready(function() {
+    // Header Sticky Functionality
+    let lastScroll = 0;
+    const header = $('.header');
+    
+    $(window).on('scroll', function() {
+        const currentScroll = $(this).scrollTop();
+        
+        // Add shadow and background when scrolled
+        if (currentScroll > 50) {
+            header.addClass('scrolled');
+        } else {
+            header.removeClass('scrolled');
+        }
+        
+        lastScroll = currentScroll;
+    });
+
     // Mobile Menu Toggle
-    $('.mobile-menu-toggle').on('click', function() {
+    $('.mobile-menu-toggle').on('click', function(e) {
+        e.stopPropagation();
         $(this).toggleClass('active');
         $('.nav').toggleClass('active');
+        $('body').toggleClass('menu-open');
+    });
+
+    // Close mobile menu when clicking outside
+    $(document).on('click', function(e) {
+        if (!$(e.target).closest('.header').length) {
+            $('.nav').removeClass('active');
+            $('.mobile-menu-toggle').removeClass('active');
+            $('body').removeClass('menu-open');
+        }
     });
 
     // Close mobile menu when clicking a link
     $('.nav-link').on('click', function() {
         $('.nav').removeClass('active');
         $('.mobile-menu-toggle').removeClass('active');
+        $('body').removeClass('menu-open');
     });
 
     // Smooth Scrolling for Navigation Links
     $('.nav-link').on('click', function(e) {
         e.preventDefault();
-        const target = $(this).getAttribute('href');
-        if (target.startsWith('#')) {
-            $('html, body').animate({
-                scrollTop: 0
-            }, 600);
+        const target = $(this).attr('href');
+        
+        if (target && target.startsWith('#')) {
+            const targetElement = $(target);
+            
+            if (targetElement.length) {
+                const headerHeight = header.outerHeight();
+                const targetPosition = targetElement.offset().top - headerHeight;
+                
+                $('html, body').animate({
+                    scrollTop: targetPosition
+                }, 800, 'swing');
+            } else {
+                // If section doesn't exist, scroll to top
+                $('html, body').animate({
+                    scrollTop: 0
+                }, 600);
+            }
         }
     });
+
+    // Active Navigation Link on Scroll
+    function updateActiveNavLink() {
+        const scrollPos = $(window).scrollTop() + header.outerHeight() + 100;
+        
+        $('.nav-link').each(function() {
+            const link = $(this);
+            const href = link.attr('href');
+            
+            if (href && href.startsWith('#')) {
+                const section = $(href);
+                
+                if (section.length) {
+                    const sectionTop = section.offset().top;
+                    const sectionBottom = sectionTop + section.outerHeight();
+                    
+                    if (scrollPos >= sectionTop && scrollPos < sectionBottom) {
+                        $('.nav-link').removeClass('active');
+                        link.addClass('active');
+                    }
+                }
+            }
+        });
+        
+        // If at top, highlight home link
+        if ($(window).scrollTop() < 100) {
+            $('.nav-link').removeClass('active');
+            $('.nav-link[href="#home"]').addClass('active');
+        }
+    }
+
+    // Update active link on scroll
+    $(window).on('scroll', updateActiveNavLink);
+    updateActiveNavLink(); // Initial check
 
     // Modal Functionality
     let currentModal = null;
